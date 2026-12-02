@@ -143,7 +143,9 @@ static int unmap_anonymous_pages(FAR struct task_group_s *group,
       return -ENOSYS;
     }
 
-  if (group != NULL)
+  /* At the end of the task group its page tables go with it */
+
+  if (group != NULL && (group->tg_flags & GROUP_FLAG_RELEASING) == 0)
     {
       up_shmdt((uintptr_t)start, npages - first);
       vm_release_region(get_group_mm(group), start,

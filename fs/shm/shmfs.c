@@ -562,11 +562,11 @@ static int shmfs_unmap_area(FAR struct task_group_s *group,
 #ifdef CONFIG_BUILD_KERNEL
   unsigned int npages;
 
-  /* A NULL group means the process is exiting and its MMU mappings must
-   * not be touched; only the bookkeeping is left, as in shmdt().
+  /* At the end of the task group (or with a NULL group) the MMU mappings
+   * must not be touched; only the bookkeeping is left, as in shmdt().
    */
 
-  if (group)
+  if (group != NULL && (group->tg_flags & GROUP_FLAG_RELEASING) == 0)
     {
       npages = MM_NPAGES(length);
 
