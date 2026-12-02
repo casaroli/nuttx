@@ -140,6 +140,7 @@
 #define GROUP_FLAG_VFORK           (1 << 7)                      /* Bit 7: In the address environment of the vfork() parent */
 #define GROUP_FLAG_EXECED          (1 << 8)                      /* Bit 8: The process image came from exec() */
 #define GROUP_FLAG_STOPPED         (1 << 9)                      /* Bit 9: Stopped, the parent knows it */
+#define GROUP_FLAG_RELEASING       (1 << 10)                     /* Bit 10: The last member left, the resources go */
 
 /* Values for struct child_status_s ch_flags */
 

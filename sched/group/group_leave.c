@@ -150,8 +150,11 @@ static inline void group_release(FAR struct task_group_s *group)
     }
 #endif
 
-  /* Destroy the mm_map list */
+  /* Destroy the mm_map list.  The munmap() methods test the flag: the
+   * page tables go with the group.
+   */
 
+  group->tg_flags |= GROUP_FLAG_RELEASING;
   mm_map_destroy(&group->tg_mm_map);
 
 #ifdef CONFIG_BINFMT_LOADABLE

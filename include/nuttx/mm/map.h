@@ -67,8 +67,9 @@ struct mm_map_entry_s
   /* Drivers which register mappings may also
    * implement the unmap function to undo anything done in mmap.
    * Nb. Implementation must NOT use "this_task()->group" since
-   * this is not valid during process exit. The argument "group" will be
-   * NULL in this case.
+   * this is not valid during process exit.  At the end of the task group
+   * mm_map_destroy() passes the group with GROUP_FLAG_RELEASING set;
+   * then the method must not change the page tables.
    */
 
   int (*munmap)(FAR struct task_group_s *group,

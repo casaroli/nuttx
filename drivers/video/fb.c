@@ -1371,7 +1371,9 @@ static int fb_munmap(FAR struct task_group_s *group,
                      FAR struct mm_map_entry_s *entry,
                      FAR void *start, size_t length)
 {
-  if (group && entry)
+  /* At the end of the task group its page tables go with it */
+
+  if (group && entry && (group->tg_flags & GROUP_FLAG_RELEASING) == 0)
     {
       ginfo("%p, len=%zu\n", entry->vaddr, entry->length);
       vm_unmap_region(get_group_mm(group), entry->vaddr, entry->length);

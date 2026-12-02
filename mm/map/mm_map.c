@@ -149,14 +149,14 @@ void mm_map_destroy(FAR struct mm_map_s *mm)
   FAR struct task_group_s *group = container_of(
                                        mm, struct task_group_s, tg_mm_map);
 
+  /* The process is being deleted and we don't know in which context we
+   * are: the methods get the group with GROUP_FLAG_RELEASING set, and
+   * must not touch the actual MMU mappings.  Only kernel memory allocations
+   * need to be freed by drivers.
+   */
+
   while ((entry = (FAR struct mm_map_entry_s *)sq_remfirst(&mm->mm_map_sq)))
     {
-      /* Pass null as group argument to indicate that actual MMU mappings
-       * must not be touched. The process is being deleted and we don't
-       * know in which context we are. Only kernel memory allocations
-       * need to be freed by drivers
-       */
-
       /* Unmap the whole region */
 
       if (entry->munmap)
