@@ -53,14 +53,25 @@ static int munmap_shm(FAR struct task_group_s *group,
   FAR struct shm_region_s *region;
   pid_t pid;
   unsigned int npages;
+  bool ending;
   int ret;
+
+  /* At the end of the task group (or with a NULL group) mm_map_destroy()
+   * has removed the entry, and the page tables must not be touched.
+   */
+
+  ending = group == NULL ||
+           (group->tg_flags & GROUP_FLAG_RELEASING) != 0;
 
   /* Remove the entry from the process' mappings */
 
-  ret = mm_map_remove(get_group_mm(group), entry);
-  if (ret < 0)
+  if (!ending)
     {
-      return ret;
+      ret = mm_map_remove(get_group_mm(group), entry);
+      if (ret < 0)
+        {
+          return ret;
+        }
     }
 
   /* Get the region associated with the shmid */
@@ -77,7 +88,7 @@ static int munmap_shm(FAR struct task_group_s *group,
       return ret;
     }
 
-  if (group)
+  if (!ending)
     {
       /* Free the virtual address space */
 
@@ -93,19 +104,11 @@ static int munmap_shm(FAR struct task_group_s *group,
        */
 
       ret = up_shmdt((uintptr_t)shmaddr, npages);
-
-      /* Get pid of this process */
-
-      pid = group->tg_pid;
     }
-  else
-    {
-      /* We are in the middle of process destruction and don't know the
-       * context
-       */
 
-      pid = 0;
-    }
+  /* Get pid of this process */
+
+  pid = group != NULL ? group->tg_pid : 0;
 
   /* Decrement the count of processes attached to this region.
    * If the count decrements to zero and there is a pending unlink,
