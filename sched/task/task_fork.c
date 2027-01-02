@@ -185,6 +185,9 @@ FAR struct tcb_s *nxtask_setup_fork(start_t retaddr, bool vfork)
   FAR struct tcb_s *parent = NULL;
   FAR struct mm_heap_s *share = NULL;
   FAR struct tcb_s *child;
+#if defined(CONFIG_ARCH_ADDRENV) && defined(CONFIG_ARCH_HAVE_FORK)
+  FAR struct addrenv_s *oldenv = NULL;
+#endif
   FAR char **argv;
   size_t stack_size;
   uint8_t ttype;
@@ -317,8 +320,6 @@ FAR struct tcb_s *nxtask_setup_fork(start_t retaddr, bool vfork)
                *
                * nxtask_start_fork() puts the parent's environment back.
                */
-
-              FAR struct addrenv_s *oldenv;
 
               ret = addrenv_select(child->group->tg_addrenv_own, &oldenv);
             }
@@ -493,16 +494,15 @@ FAR struct tcb_s *nxtask_setup_fork(start_t retaddr, bool vfork)
 
 errout_with_tcb:
 #if defined(CONFIG_ARCH_ADDRENV) && defined(CONFIG_ARCH_HAVE_FORK)
-  /* Get back into the parent's address environment before unwinding.  Only
-   * a successful duplication selected the child's environment: otherwise
-   * addrenv_restore() would give back a reference that was never taken.
+  /* Get back into the parent's address environment before unwinding, but
+   * only after the addrenv_select() above: otherwise addrenv_restore() would
+   * give back a reference that was never taken.  tg_addrenv_own does not
+   * tell: group_allocate() sets it before the duplication.
    */
 
-  if (!vfork && ttype != TCB_FLAG_TTYPE_KERNEL &&
-      child->group != NULL &&
-      child->group->tg_addrenv_own != NULL)
+  if (oldenv != NULL)
     {
-      fork_restore_parent_env();
+      addrenv_restore(oldenv);
     }
 #endif
 
